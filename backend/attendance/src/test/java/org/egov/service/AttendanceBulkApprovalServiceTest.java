@@ -24,6 +24,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -113,6 +115,72 @@ public class AttendanceBulkApprovalServiceTest {
         assertEquals(1, summary.getAlreadyApprovedCount());
         assertEquals(AttendanceBulkApprovalStatus.ALREADY_APPROVED, summary.getResults().get(0).getStatus());
         assertTrue(summary.getResults().get(0).getIdempotent());
+    }
+
+    @Test
+    @DisplayName("Should mark already approved registers as idempotent")
+    public void bulkApproveAttendanceRegisters_shouldMarkAlreadyApproved() {
+        AttendanceBulkApprovalRequest request = buildRequest("PROXIMITY_SUPERVISOR",
+                Collections.singletonList("reg-1"), null, null);
+
+        AttendanceRegister approvedRegister = buildRegister("reg-1", "pb.amritsar", "cmp-1", "loc-1", "APPROVED");
+        when(registerRepository.getRegister(any())).thenReturn(Collections.singletonList(approvedRegister));
+
+        AttendanceBulkApprovalSummary summary = attendanceBulkApprovalService.bulkApproveAttendanceRegisters(request);
+
+        assertEquals("SUCCESS", summary.getStatus());
+        assertEquals(0, summary.getApprovedCount());
+        assertEquals(1, summary.getAlreadyApprovedCount());
+        assertEquals(AttendanceBulkApprovalStatus.ALREADY_APPROVED, summary.getResults().get(0).getStatus());
+        assertTrue(summary.getResults().get(0).getIdempotent());
+        verify(attendanceRegisterService, never()).updateAttendanceRegister(any());
+    }
+
+    @Test
+    @DisplayName("Should treat retry after successful approval as already approved")
+    public void bulkApproveAttendanceRegisters_shouldHandleRetryAfterSuccess() {
+        AttendanceBulkApprovalRequest request = buildRequest("PROXIMITY_SUPERVISOR",
+                Collections.singletonList("reg-1"), null, null);
+
+        AttendanceRegister pendingRegister = buildRegister("reg-1", "pb.amritsar", "cmp-1", "loc-1", "PENDINGFORAPPROVAL");
+        AttendanceRegister approvedRegister = buildRegister("reg-1", "pb.amritsar", "cmp-1", "loc-1", "APPROVED");
+
+        when(registerRepository.getRegister(any())).thenReturn(
+                Collections.singletonList(pendingRegister),
+                Collections.singletonList(approvedRegister)
+        );
+        doAnswer(invocation -> invocation.getArgument(0)).when(attendanceRegisterService).updateAttendanceRegister(any());
+
+        AttendanceBulkApprovalSummary firstSummary = attendanceBulkApprovalService.bulkApproveAttendanceRegisters(request);
+        AttendanceBulkApprovalSummary secondSummary = attendanceBulkApprovalService.bulkApproveAttendanceRegisters(request);
+
+        assertEquals("SUCCESS", firstSummary.getStatus());
+        assertEquals(1, firstSummary.getApprovedCount());
+        assertEquals(0, firstSummary.getAlreadyApprovedCount());
+        assertEquals(AttendanceBulkApprovalStatus.APPROVED, firstSummary.getResults().get(0).getStatus());
+
+        assertEquals("SUCCESS", secondSummary.getStatus());
+        assertEquals(0, secondSummary.getApprovedCount());
+        assertEquals(1, secondSummary.getAlreadyApprovedCount());
+        assertEquals(AttendanceBulkApprovalStatus.ALREADY_APPROVED, secondSummary.getResults().get(0).getStatus());
+        assertTrue(secondSummary.getResults().get(0).getIdempotent());
+    }
+
+    @Test
+    @DisplayName("Should allow request exactly at max batch size")
+    public void bulkApproveAttendanceRegisters_shouldAllowMaxBatchBoundary() {
+        when(attendanceServiceConfiguration.getAttendanceBulkApprovalMaxBatchSize()).thenReturn(2);
+        AttendanceBulkApprovalRequest request = buildRequest("PROXIMITY_SUPERVISOR",
+                List.of("reg-1", "reg-2"), null, null);
+        when(registerRepository.getRegister(any())).thenReturn(Collections.emptyList());
+
+        AttendanceBulkApprovalSummary summary = attendanceBulkApprovalService.bulkApproveAttendanceRegisters(request);
+
+        assertEquals("FAILED", summary.getStatus());
+        assertEquals(2, summary.getRequestedCount());
+        assertEquals(2, summary.getUniqueCount());
+        assertEquals(2, summary.getNotFoundCount());
+        assertEquals(0, summary.getApprovedCount());
     }
 
     @Test
