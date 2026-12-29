@@ -15,6 +15,7 @@ The attendance service provides generic attendance register management and loggi
 
 - Create/update/search attendance registers; map staff/attendees with permission enforcement.
 - Record attendance events (IN/OUT timestamps) against registers.
+- Bulk attendance register approval for proximity supervisors with per-item outcomes (`/attendance/v1/bulk/_approve`), duplicate handling, idempotent retries, and scope filtering by campaign/locality.
 - Payments V2 (period-aware) enhancements:
   - V2 search parameters: `billingPeriodId`, `registerPeriodStatus` (APPROVED/PENDING) to filter registers overlapping a billing period.
   - Register responses include `periodStatuses` (per-period muster status) and derived `registerPeriodStatus`.
@@ -26,6 +27,11 @@ The attendance service provides generic attendance register management and loggi
 - `attendance.register.kafka.muster.status.update.topic`: Topic consumed to sync period statuses from muster-roll.
 - `egov.expense.calculator.host` + `egov.expense.calculator.billing.period.search.endpoint`: Billing period metadata lookup.
 - `egov.muster.roll.host` + `egov.muster.roll.search.endpoint`: Fallback muster-roll search when a period status is absent.
+
+## Key configuration (Bulk approval)
+
+- `attendance.bulk.approval.allowed.roles`: Comma-separated roles allowed to call bulk approval API.
+- `attendance.bulk.approval.max.batch.size`: Maximum register ids accepted in one bulk approval request.
 
 ## API Specs
 

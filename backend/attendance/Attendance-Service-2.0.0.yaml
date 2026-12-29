@@ -52,6 +52,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorRes'
 
+  /attendance/v1/bulk/_approve:
+    post:
+      tags:
+        - Attendance Register
+      description: >
+        Bulk approve attendance registers for proximity supervisors with per-item result status.
+        Supports partial success, duplicate detection, idempotent retries, and campaign/locality scope filters.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceBulkApprovalRequest'
+      responses:
+        '200':
+          description: Bulk approval processed with item-level outcomes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceBulkApprovalResponse'
+        '400':
+          description: Invalid input or unauthorized role.
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ErrorRes'
+
   /attendance/v1/_search:
     post:
       tags:
@@ -825,6 +851,122 @@ components:
           maxItems: 100
           items:
             $ref: '#/components/schemas/AttendanceRegister'
+
+    AttendanceBulkApprovalRequest:
+      type: object
+      properties:
+        RequestInfo:
+          $ref: '#/components/schemas/RequestInfo'
+        bulkApproval:
+          $ref: '#/components/schemas/AttendanceBulkApprovalDetails'
+
+    AttendanceBulkApprovalDetails:
+      type: object
+      properties:
+        tenantId:
+          type: string
+          description: Tenant id for register ownership validation.
+        registerIds:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: string
+          description: Register ids requested for approval.
+        campaignNumber:
+          type: string
+          description: Optional campaign filter. Registers outside this campaign are rejected per item.
+        localityCode:
+          type: string
+          description: Optional locality scope filter. Registers outside this locality are rejected per item.
+      required:
+        - tenantId
+        - registerIds
+
+    AttendanceBulkApprovalResponse:
+      type: object
+      properties:
+        ResponseInfo:
+          $ref: '#/components/schemas/ResponseInfo'
+        bulkApproval:
+          $ref: '#/components/schemas/AttendanceBulkApprovalSummary'
+
+    AttendanceBulkApprovalSummary:
+      type: object
+      properties:
+        tenantId:
+          type: string
+        campaignNumber:
+          type: string
+        localityCode:
+          type: string
+        actor:
+          type: string
+          description: UUID of the user who triggered bulk approval.
+        processedAt:
+          type: integer
+          format: int64
+          description: Epoch millis when the bulk request was processed.
+        status:
+          type: string
+          enum:
+            - SUCCESS
+            - PARTIAL_SUCCESS
+            - FAILED
+        requestedCount:
+          type: integer
+        uniqueCount:
+          type: integer
+        approvedCount:
+          type: integer
+        alreadyApprovedCount:
+          type: integer
+        duplicateCount:
+          type: integer
+        invalidIdCount:
+          type: integer
+        notFoundCount:
+          type: integer
+        outOfScopeCount:
+          type: integer
+        unauthorizedCount:
+          type: integer
+        failedCount:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttendanceBulkApprovalResult'
+
+    AttendanceBulkApprovalResult:
+      type: object
+      properties:
+        registerId:
+          type: string
+        status:
+          $ref: '#/components/schemas/AttendanceBulkApprovalStatus'
+        message:
+          type: string
+        errorCode:
+          type: string
+        reviewStatusBefore:
+          type: string
+        reviewStatusAfter:
+          type: string
+        idempotent:
+          type: boolean
+
+    AttendanceBulkApprovalStatus:
+      type: string
+      enum:
+        - APPROVED
+        - ALREADY_APPROVED
+        - DUPLICATE_REQUEST
+        - INVALID_ID
+        - NOT_FOUND
+        - OUT_OF_SCOPE
+        - UNAUTHORIZED
+        - FAILED
 
     RegisterPeriodStatus:
       type: object

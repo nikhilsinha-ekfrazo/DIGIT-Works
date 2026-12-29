@@ -1,5 +1,15 @@
 All notable changes to this module will be documented in this file.
 
+## Unreleased
+
+### Changes
+
+- Added `/attendance/v1/bulk/_approve` API for proximity-supervisor bulk attendance approval.
+- Added item-level bulk outcome statuses (approved/already-approved/duplicate/not-found/out-of-scope/unauthorized/failed) with summary counts and actor/timestamp audit metadata.
+- Added bulk approval request guards for allowed roles and maximum batch size via configuration:
+  - `attendance.bulk.approval.allowed.roles`
+  - `attendance.bulk.approval.max.batch.size`
+
 ## 2.0.1 - 2026-03-03
 
 ### Changes

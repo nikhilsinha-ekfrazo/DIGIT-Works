@@ -6,7 +6,7 @@ import digit.models.coremodels.RequestInfoWrapper;
 import io.swagger.annotations.ApiParam;
 import jakarta.servlet.http.HttpServletRequest;
 import org.egov.common.contract.response.ResponseInfo;
-import org.egov.repository.RegisterRepository;
+import org.egov.service.AttendanceBulkApprovalService;
 import org.egov.service.AttendanceRegisterService;
 import org.egov.util.ResponseInfoFactory;
 import org.egov.web.models.*;
@@ -30,15 +30,22 @@ public class AttendanceApiController {
     private final ResponseInfoFactory responseInfoCreator;
 
     private final AttendanceRegisterService attendanceRegisterService;
+    private final AttendanceBulkApprovalService attendanceBulkApprovalService;
     private final ResponseInfoFactory responseInfoFactory;
 
     @Autowired
-    public AttendanceApiController(ObjectMapper objectMapper, HttpServletRequest request, ResponseInfoFactory responseInfoCreator, AttendanceRegisterService attendanceRegisterService, ResponseInfoFactory responseInfoFactory) {
+    public AttendanceApiController(ObjectMapper objectMapper,
+                                   HttpServletRequest request,
+                                   ResponseInfoFactory responseInfoCreator,
+                                   AttendanceRegisterService attendanceRegisterService,
+                                   ResponseInfoFactory responseInfoFactory,
+                                   AttendanceBulkApprovalService attendanceBulkApprovalService) {
         this.objectMapper = objectMapper;
         this.request = request;
         this.responseInfoCreator = responseInfoCreator;
         this.attendanceRegisterService = attendanceRegisterService;
         this.responseInfoFactory = responseInfoFactory;
+        this.attendanceBulkApprovalService = attendanceBulkApprovalService;
     }
 
     @RequestMapping(value = "/_create", method = RequestMethod.POST)
@@ -65,6 +72,17 @@ public class AttendanceApiController {
         ResponseInfo responseInfo = responseInfoFactory.createResponseInfoFromRequestInfo(attendanceRegisterRequest.getRequestInfo(), true);
         AttendanceRegisterResponse attendanceRegisterResponse = AttendanceRegisterResponse.builder().responseInfo(responseInfo).attendanceRegister(enrichedAttendanceRegisterRequest.getAttendanceRegister()).build();
         return new ResponseEntity<AttendanceRegisterResponse>(attendanceRegisterResponse, HttpStatus.OK);
+    }
+
+    @RequestMapping(value = "/bulk/_approve", method = RequestMethod.POST)
+    public ResponseEntity<AttendanceBulkApprovalResponse> bulkApproveAttendanceRegisters(@ApiParam(value = "", allowableValues = "application/json") @RequestHeader(value = "Content-Type", required = false) String contentType, @ApiParam(value = "") @Valid @RequestBody AttendanceBulkApprovalRequest bulkApprovalRequest) {
+        AttendanceBulkApprovalSummary summary = attendanceBulkApprovalService.bulkApproveAttendanceRegisters(bulkApprovalRequest);
+        ResponseInfo responseInfo = responseInfoFactory.createResponseInfoFromRequestInfo(bulkApprovalRequest.getRequestInfo(), true);
+        AttendanceBulkApprovalResponse response = AttendanceBulkApprovalResponse.builder()
+                .responseInfo(responseInfo)
+                .bulkApproval(summary)
+                .build();
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @RequestMapping(value = "/_delete", method = RequestMethod.POST)

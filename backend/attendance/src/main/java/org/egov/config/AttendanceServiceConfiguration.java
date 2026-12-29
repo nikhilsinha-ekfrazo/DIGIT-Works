@@ -178,6 +178,12 @@ public class AttendanceServiceConfiguration {
     @Value("#{${attendance.register.status.map}}")
     private Map<String, String> attendanceRegisterStatusMap;
 
+    @Value("${attendance.bulk.approval.allowed.roles:FIELD_SUPERVISOR,PROXIMITY_SUPERVISOR}")
+    private String attendanceBulkApprovalAllowedRoles;
+
+    @Value("${attendance.bulk.approval.max.batch.size:500}")
+    private Integer attendanceBulkApprovalMaxBatchSize;
+
     // V2 Intermediate Billing - Service Integration Config
     @Value("${egov.expense.calculator.host}")
     private String expenseCalculatorHost;
@@ -209,5 +215,4 @@ public class AttendanceServiceConfiguration {
     private String bulkCreateFaceAuthEventTopic;
 
 }
-
 
