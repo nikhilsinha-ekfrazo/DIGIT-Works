@@ -23,6 +23,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -42,9 +43,9 @@ public class AttendanceBulkApprovalServiceTest {
 
     @BeforeEach
     public void setup() {
-        when(attendanceServiceConfiguration.getAttendanceBulkApprovalAllowedRoles())
+        lenient().when(attendanceServiceConfiguration.getAttendanceBulkApprovalAllowedRoles())
                 .thenReturn("PROXIMITY_SUPERVISOR,FIELD_SUPERVISOR");
-        when(attendanceServiceConfiguration.getAttendanceBulkApprovalMaxBatchSize()).thenReturn(500);
+        lenient().when(attendanceServiceConfiguration.getAttendanceBulkApprovalMaxBatchSize()).thenReturn(500);
     }
 
     @Test

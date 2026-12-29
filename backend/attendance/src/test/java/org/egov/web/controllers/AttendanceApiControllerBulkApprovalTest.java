@@ -1,8 +1,7 @@
 package org.egov.web.controllers;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.egov.Main;
-import org.egov.TestConfiguration;
+import jakarta.servlet.http.HttpServletRequest;
 import org.egov.common.contract.request.RequestInfo;
 import org.egov.common.contract.request.Role;
 import org.egov.common.contract.request.User;
@@ -11,16 +10,15 @@ import org.egov.service.AttendanceBulkApprovalService;
 import org.egov.service.AttendanceRegisterService;
 import org.egov.util.ResponseInfoFactory;
 import org.egov.web.models.*;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.context.annotation.Import;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.Collections;
 
@@ -31,26 +29,37 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@ContextConfiguration(classes = Main.class)
-@WebMvcTest(AttendanceApiController.class)
-@Import(TestConfiguration.class)
-@AutoConfigureMockMvc
+@ExtendWith(MockitoExtension.class)
 public class AttendanceApiControllerBulkApprovalTest {
 
-    @Autowired
     private MockMvc mockMvc;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @MockBean
+    @Mock
     private AttendanceRegisterService attendanceRegisterService;
 
-    @MockBean
+    @Mock
     private AttendanceBulkApprovalService attendanceBulkApprovalService;
 
-    @MockBean
+    @Mock
     private ResponseInfoFactory responseInfoFactory;
+
+    @Mock
+    private HttpServletRequest servletRequest;
+
+    @BeforeEach
+    public void setup() {
+        AttendanceApiController controller = new AttendanceApiController(
+                objectMapper,
+                servletRequest,
+                responseInfoFactory,
+                attendanceRegisterService,
+                responseInfoFactory,
+                attendanceBulkApprovalService
+        );
+        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+    }
 
     @Test
     @DisplayName("bulk approval API should return per-item summary response")
